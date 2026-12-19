@@ -10,6 +10,8 @@ It also has a **goal planner**: tell it how much you want to earn, and it shows 
 
 Built in Pakistan for the independent music community.
 
+### [▶ Open the calculator — free, no sign-up](https://kmkumbher.github.io/music-royalty-calculator/)
+
 ## Features
 
 - Add, remove and rename platforms, and set your own rate per 1,000 streams
@@ -24,7 +26,7 @@ Built in Pakistan for the independent music community.
 
 ## Use it
 
-Open `index.html` in any browser, or turn on **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) to get a live link.
+Use it online at **https://kmkumbher.github.io/music-royalty-calculator/**, or open `index.html` in any browser.
 
 ## Important
 
