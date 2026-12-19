@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Royalty Calculator — Streams to Earnings</title>
+<meta name="description" content="Free, open-source calculator for independent artists: estimate streaming earnings per platform, split royalties between artist, producer, label and distributor, and convert to PKR or any currency.">
+<style>
+  :root{
+    --bg:#0f1115;--card:#171a21;--line:#262b36;--text:#e9ecf2;--muted:#9aa3b5;
+    --accent:#22c55e;--accent2:#38bdf8;--warn:#f59e0b;--radius:14px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f6f7fb;--card:#fff;--line:#e3e6ee;--text:#151821;--muted:#5d6577;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+  header{padding:28px 20px 8px;max-width:1100px;margin:auto}
+  h1{margin:0 0 4px;font-size:26px}
+  header p{margin:0;color:var(--muted)}
+  main{max-width:1100px;margin:auto;padding:16px 20px 40px;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+  @media (max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{margin:0 0 12px;font-size:17px}
+  .wide{grid-column:1/-1}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  input,select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit}
+  input[type=number]{text-align:right}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  button{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--text);padding:8px 12px;border-radius:9px;font:inherit}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#04140a;font-weight:600}
+  button.x{padding:4px 9px;color:var(--muted)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:600px){.kpis{grid-template-columns:1fr}}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:12px}
+  .kpi span{color:var(--muted);font-size:12px}
+  .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;display:flex;margin:10px 0 4px}
+  .bar i{display:block;height:100%}
+  .warn{color:var(--warn);font-size:13px}
+  .note{color:var(--muted);font-size:13px}
+  footer{max-width:1100px;margin:auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+  a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎵 Music Royalty Calculator</h1>
+  <p>Estimate what your streams earn, split it fairly, and see it in your own currency. Free and open source.</p>
+</header>
+
+<main>
+  <section class="card wide">
+    <h2>1. Streams per platform</h2>
+    <table id="platforms">
+      <thead><tr>
+        <th>Platform</th><th class="num">Streams / views</th><th class="num">Rate per 1,000 (USD)</th><th class="num">Gross (USD)</th><th></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="actions">
+      <button id="addPlatform">+ Add platform</button>
+      <button id="resetRates">Reset default rates</button>
+    </div>
+    <p class="note">Default rates are rough industry averages for illustration only. Real payouts change by country, listener type (free vs premium) and month. Replace them with the rates from your own distributor statements for accurate results.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Deductions &amp; currency</h2>
+    <div class="row">
+      <div><label for="distFee">Distributor commission (%)</label><input id="distFee" type="number" min="0" max="100" step="0.5" value="15"></div>
+      <div><label for="tax">Withholding tax (%)</label><input id="tax" type="number" min="0" max="100" step="0.5" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="currency">Your currency</label>
+        <select id="currency">
+          <option value="PKR">PKR — Pakistani Rupee</option>
+          <option value="INR">INR — Indian Rupee</option>
+          <option value="AED">AED — UAE Dirham</option>
+          <option value="GBP">GBP — British Pound</option>
+          <option value="EUR">EUR — Euro</option>
+          <option value="USD">USD — US Dollar</option>
+        </select></div>
+      <div><label for="fx">1 USD = ? (enter today's rate)</label><input id="fx" type="number" min="0" step="0.01" value="280"></div>
+    </div>
+    <p class="note">Exchange rates change daily — enter the rate your bank or payout service gives you.</p>
+  </section>
+
+  <section class="card">
+    <h2>3. Royalty split</h2>
+    <table id="splits">
+      <thead><tr><th>Who</th><th class="num">Share %</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="actions"><button id="addSplit">+ Add person</button></div>
+    <p id="splitWarn" class="warn" hidden></p>
+  </section>
+
+  <section class="card wide">
+    <h2>4. Results</h2>
+    <div class="kpis">
+      <div class="kpi"><span>Gross earnings</span><div class="big" id="kGross">—</div><span id="kGrossUsd"></span></div>
+      <div class="kpi"><span>After commission &amp; tax</span><div class="big" id="kNet">—</div><span id="kNetUsd"></span></div>
+      <div class="kpi"><span>Total streams</span><div class="big" id="kStreams">—</div><span id="kPer">—</span></div>
+    </div>
+    <div class="bar" id="splitBar"></div>
+    <table id="payouts">
+      <thead><tr><th>Who</th><th class="num">Share</th><th class="num">USD</th><th class="num" id="curHead">PKR</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="actions">
+      <button class="primary" id="exportCsv">Download CSV statement</button>
+      <button id="copyLink">Copy shareable link</button>
+      <button id="printBtn">Print / Save PDF</button>
+    </div>
+    <h2 style="margin-top:22px">Goal planner</h2>
+    <div class="row">
+      <div><label for="goal">I want to earn (in your currency)</label><input id="goal" type="number" min="0" step="100" value="100000"></div>
+      <div><label>Streams needed at your current platform mix</label><div class="big" id="goalOut" style="font-size:22px">—</div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Open source under the MIT License. Built for independent artists, producers and labels.
+  Numbers are estimates, not financial advice — always check your distributor's statements.
+</footer>
+
+<script src="calculator.js"></script>
+<script>
+(() => {
+  const C = window.RoyaltyCalc;
+  const COLORS = ["#22c55e","#38bdf8","#f59e0b","#a78bfa","#f472b6","#f87171","#2dd4bf","#facc15"];
+  let state = C.defaultState();
+
+  // Load from link (?s=...) or local storage
+  try {
+    const p = new URLSearchParams(location.search).get("s");
+    if (p) state = C.decodeState(p);
+    else { const s = localStorage.getItem("mrc-state"); if (s) state = JSON.parse(s); }
+  } catch (e) { state = C.defaultState(); }
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  function renderInputs() {
+    $("platforms").tBodies[0].innerHTML = state.platforms.map((p, i) => `
+      <tr>
+        <td><input data-k="name" data-i="${i}" value="${esc(p.name)}"></td>
+        <td class="num"><input type="number" min="0" step="1000" data-k="streams" data-i="${i}" value="${p.streams}"></td>
+        <td class="num"><input type="number" min="0" step="0.01" data-k="ratePer1000" data-i="${i}" value="${p.ratePer1000}"></td>
+        <td class="num" id="g${i}">—</td>
+        <td><button class="x" data-del-p="${i}" aria-label="Remove">✕</button></td>
+      </tr>`).join("");
+    $("splits").tBodies[0].innerHTML = state.splits.map((s, i) => `
+      <tr>
+        <td><input data-s="name" data-i="${i}" value="${esc(s.name)}"></td>
+        <td class="num"><input type="number" min="0" max="100" step="1" data-s="percent" data-i="${i}" value="${s.percent}"></td>
+        <td><button class="x" data-del-s="${i}" aria-label="Remove">✕</button></td>
+      </tr>`).join("");
+    $("distFee").value = state.distributorFee;
+    $("tax").value = state.taxPercent;
+    $("currency").value = state.currency;
+    $("fx").value = state.fxRate;
+    $("goal").value = state.goal;
+  }
+
+  function renderResults() {
+    const r = C.calculate(state);
+    const cur = state.currency;
+    state.platforms.forEach((_, i) => { const el = $("g" + i); if (el) el.textContent = C.money(r.platforms[i].gross, "USD"); });
+    $("kGross").textContent = C.money(r.grossLocal, cur);
+    $("kGrossUsd").textContent = C.money(r.gross, "USD");
+    $("kNet").textContent = C.money(r.netLocal, cur);
+    $("kNetUsd").textContent = C.money(r.net, "USD");
+    $("kStreams").textContent = r.totalStreams.toLocaleString("en-US");
+    $("kPer").textContent = r.totalStreams ? `${C.money(r.netLocal / r.totalStreams * 1000, cur)} net per 1,000 streams` : "—";
+    $("curHead").textContent = cur;
+    $("payouts").tBodies[0].innerHTML = r.payouts.map(p => `
+      <tr><td>${esc(p.name)}</td><td class="num">${p.percent}%</td>
+      <td class="num">${C.money(p.usd, "USD")}</td><td class="num">${C.money(p.local, cur)}</td></tr>`).join("");
+    $("splitBar").innerHTML = r.payouts.map((p, i) =>
+      `<i title="${esc(p.name)} ${p.percent}%" style="width:${Math.max(0, p.percent)}%;background:${COLORS[i % COLORS.length]}"></i>`).join("");
+    const w = $("splitWarn");
+    if (Math.abs(r.splitTotal - 100) > 0.001) { w.hidden = false; w.textContent = `Shares add up to ${r.splitTotal}% — they should add up to 100%.`; }
+    else w.hidden = true;
+    const need = C.streamsForGoal(state, state.goal);
+    $("goalOut").textContent = need == null ? "—" : `${need.toLocaleString("en-US")} streams`;
+    try { localStorage.setItem("mrc-state", JSON.stringify(state)); } catch (e) {}
+  }
+
+  document.addEventListener("input", e => {
+    const t = e.target, i = +t.dataset.i;
+    if (t.dataset.k) state.platforms[i][t.dataset.k] = t.dataset.k === "name" ? t.value : +t.value || 0;
+    else if (t.dataset.s) state.splits[i][t.dataset.s] = t.dataset.s === "name" ? t.value : +t.value || 0;
+    else if (t.id === "distFee") state.distributorFee = +t.value || 0;
+    else if (t.id === "tax") state.taxPercent = +t.value || 0;
+    else if (t.id === "fx") state.fxRate = +t.value || 0;
+    else if (t.id === "goal") state.goal = +t.value || 0;
+    else if (t.id === "currency") { state.currency = t.value; state.fxRate = C.DEFAULT_FX[t.value] ?? state.fxRate; $("fx").value = state.fxRate; }
+    renderResults();
+  });
+
+  document.addEventListener("click", e => {
+    const t = e.target;
+    if (t.dataset.delP != null) { state.platforms.splice(+t.dataset.delP, 1); renderInputs(); renderResults(); }
+    if (t.dataset.delS != null) { state.splits.splice(+t.dataset.delS, 1); renderInputs(); renderResults(); }
+  });
+  $("addPlatform").onclick = () => { state.platforms.push({ name: "New platform", streams: 0, ratePer1000: 1 }); renderInputs(); renderResults(); };
+  $("addSplit").onclick = () => { state.splits.push({ name: "New person", percent: 0 }); renderInputs(); renderResults(); };
+  $("resetRates").onclick = () => {
+    state.platforms.forEach(p => { const d = C.DEFAULT_PLATFORMS.find(x => x.name === p.name); if (d) p.ratePer1000 = d.ratePer1000; });
+    renderInputs(); renderResults();
+  };
+  $("exportCsv").onclick = () => {
+    const blob = new Blob([C.toCSV(state)], { type: "text/csv" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "royalty-statement.csv"; a.click();
+  };
+  $("copyLink").onclick = async () => {
+    const url = location.origin + location.pathname + "?s=" + C.encodeState(state);
+    try { await navigator.clipboard.writeText(url); $("copyLink").textContent = "Link copied ✓"; }
+    catch (e) { prompt("Copy this link:", url); }
+    setTimeout(() => $("copyLink").textContent = "Copy shareable link", 2000);
+  };
+  $("printBtn").onclick = () => window.print();
+
+  renderInputs(); renderResults();
+})();
+</script>
+</body>
+</html>

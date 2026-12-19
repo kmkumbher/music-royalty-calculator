@@ -1,0 +1,8 @@
+{
+  "name": "music-royalty-calculator",
+  "version": "1.0.0",
+  "description": "Estimate streaming earnings, split royalties and convert to your currency.",
+  "main": "calculator.js",
+  "scripts": { "test": "node test.js" },
+  "license": "MIT"
+}
